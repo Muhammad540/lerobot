@@ -124,6 +124,23 @@ Additionally you can customize mapping or safety limits by editing the processor
   python evaluate.py
   ```
 
+### Two arms, two phones (iOS)
+
+`examples/phone_to_bi_so100/` drives a `bi_so_follower` (two SO-100/SO-101 followers) with two iPhones, one per arm, in place of a pair of leader arms. Each arm runs the single-arm pipeline above with its own IK solver, and the result is the same `left_*.pos` / `right_*.pos` joint action a `bi_so_leader` produces. `record.py` stores those joint actions, so the dataset trains and deploys like any `bi_so_follower` dataset, with no phone needed at inference.
+
+1. In HEBI Mobile I/O, give the second phone its own device name, e.g. `mobileIO_right` (the default is `mobileIO`).
+2. `bi_so_follower` reads its calibrations from `<id>_left.json` and `<id>_right.json` in `~/.cache/huggingface/lerobot/calibration/robots/so_follower/`. Copy your single-arm calibration files to these names if you calibrated the arms separately.
+3. Run:
+
+   ```bash
+   cd examples/phone_to_bi_so100
+   python teleoperate.py --left-port /dev/ttyACM1 --right-port /dev/ttyACM0 --id bimanual_follower \
+     --left-phone mobileIO --right-phone mobileIO_right
+   python record.py --repo-id <hf_user>/<dataset> --task "My task" --wrist-cam 0 --top-cam 2
+   ```
+
+Both arms home first, then each phone is calibrated in turn (left first) by holding its `B1`. `--wrist-cam` is a camera on the left gripper, saved as `left_wrist`; `--top-cam` is a camera not attached to an arm, saved as `top`. Find the camera indices with `lerobot-find-cameras opencv`.
+
 ### Important pipeline steps and options
 
 - Kinematics are used in multiple steps. We use [Placo](https://github.com/Rhoban/placo) which is a wrapper around Pinocchio for handling our kinematics. We construct the kinematics object by passing the robot's URDF and target frame. We set `target_frame_name` to the gripper frame.

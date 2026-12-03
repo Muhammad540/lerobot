@@ -30,7 +30,22 @@ class PhoneOS(Enum):
 @TeleoperatorConfig.register_subclass("phone")
 @dataclass
 class PhoneConfig(TeleoperatorConfig):
+    """Configuration for the phone teleoperator.
+
+    Args:
+        id (`str`, *optional*):
+            Name of this teleoperator instance.
+        calibration_dir (`Path`, *optional*):
+            Unused, the phone is calibrated on every `connect()`.
+        phone_os (`PhoneOS`, *optional*, defaults to `PhoneOS.IOS`):
+            `PhoneOS.IOS` reads the HEBI Mobile I/O app, `PhoneOS.ANDROID` serves a WebXR page.
+        mobile_io_name (`str`, *optional*, defaults to `"mobileIO"`):
+            iOS only. Device name set in the HEBI Mobile I/O app (family `HEBI`). Give each phone its
+            own name to run several phones at once.
+    """
+
     phone_os: PhoneOS = PhoneOS.IOS
+    mobile_io_name: str = "mobileIO"
     camera_offset = np.array(
         [0.0, -0.02, 0.04]
     )  # iPhone 14 Pro camera is 2cm off center and 4cm above center
