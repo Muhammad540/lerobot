@@ -66,7 +66,7 @@ def homing_pose_targets(robot) -> dict[str, int]:
         if motor == "gripper":
             targets[motor] = raw_positions[motor]
         else:
-            resolution = robot.bus.model_resolution_table[robot.bus.motors[motor].model]
+            resolution = robot.bus.resolution(robot.bus.motors[motor].model)
             targets[motor] = int((resolution - 1) / 2)
     return targets
 
