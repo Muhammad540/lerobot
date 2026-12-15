@@ -55,6 +55,10 @@ DEFAULT_URDF = str(Path(__file__).parent.parent / "phone_to_so100" / "SO101" / "
 HOMING_DURATION_S = 3.0
 HOMING_FPS = 50
 
+# Weight of the new IK target in the per-tick moving average of joint targets (1.0 = no smoothing).
+# 0.5 at 30 fps filters ARKit/IK jitter and late-packet bursts: ~1 tick (33 ms) of lag, 90% settled in ~4.
+JOINT_SMOOTHING = 0.5
+
 
 def add_common_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--left-port", default="/dev/ttyACM1", help="serial port of the left follower arm")
@@ -178,7 +182,9 @@ def make_arm_pipeline(
             ),
             EEBoundsAndSafety(
                 end_effector_bounds={"min": [-1.0, -1.0, -1.0], "max": [1.0, 1.0, 1.0]},
-                max_ee_step_m=0.10,
+                # Rate-limit (0.9 m/s at 30 fps) instead of raising when packets arrive in a burst.
+                max_ee_step_m=0.03,
+                raise_on_jump=False,
             ),
             GripperVelocityToJoint(speed_factor=20.0),
             InverseKinematicsEEToJoints(
@@ -205,6 +211,7 @@ class BimanualPhoneToJoints:
             for side in SIDES
         }
         self._last_joints: dict[str, RobotAction] = {}
+        self._smoothed_joints: dict[str, RobotAction] = {}
 
     def __call__(self, action_observation: tuple[RobotAction, RobotObservation]) -> RobotAction:
         action, observation = action_observation
@@ -220,6 +227,13 @@ class BimanualPhoneToJoints:
                 arm_joints = self._last_joints.get(side) or {
                     k: v for k, v in arm_obs.items() if k.endswith(".pos")
                 }
+            # Smooth every tick, held ones too, so the arm ramps to a late target instead of jumping.
+            prev = self._smoothed_joints.get(side, arm_joints)
+            arm_joints = {
+                k: JOINT_SMOOTHING * v + (1.0 - JOINT_SMOOTHING) * prev.get(k, v)
+                for k, v in arm_joints.items()
+            }
+            self._smoothed_joints[side] = arm_joints
             joints.update({f"{prefix}{k}": v for k, v in arm_joints.items()})
         return joints
 

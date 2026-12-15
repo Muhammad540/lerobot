@@ -57,3 +57,15 @@ def test_ios_phone_not_found_names_the_device(hebi_mock):
     with pytest.raises(RuntimeError, match="'right'"):
         phone.connect(calibrate=False)
     assert not phone.is_connected
+
+
+def test_ios_phone_read_does_not_block_the_control_loop(hebi_mock):
+    group = MagicMock(size=1)
+    group.get_next_feedback.return_value = None
+    hebi_mock.Lookup.return_value.get_group_from_names.return_value = group
+
+    phone = Phone(PhoneConfig(phone_os=PhoneOS.IOS))
+    phone.connect(calibrate=False)
+
+    assert phone._phone_impl._read_current_pose() is None
+    assert group.get_next_feedback.call_args.kwargs["timeout_ms"] == 0

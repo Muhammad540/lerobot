@@ -271,9 +271,10 @@ class IOSPhone(BasePhone, Teleoperator):
         if self._group is None:
             raise DeviceNotConnectedError(f"{self} is not connected. Run `.connect()` first.")
 
-        fbk = self._group.get_next_feedback(reuse_fbk=self._feedback)
+        # Non-blocking: a late Wi-Fi packet must not stall the control loop (HEBI waits 500 ms by default).
+        fbk = self._group.get_next_feedback(timeout_ms=0, reuse_fbk=self._feedback)
         if fbk is None:
-            # No packet arrived before the timeout; degrade like a missing pose.
+            # No new packet since the last read; degrade like a missing pose.
             return None
 
         pose = fbk[0]
