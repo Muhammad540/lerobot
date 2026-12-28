@@ -87,11 +87,15 @@ lerobot-record \\
     --dataset.rgb_encoder.extra_options={"tune": "film", "profile:v": "high", "bf": 2} \\
     --display_data=true
 ```
+
+To record an episode made of several subtasks, replace ``--dataset.single_task`` with
+``--subtasks='["Insert the peg.", "Insert the gear."]'`` and press ``s`` to move to the next one.
 """
 
 import logging
 import time
-from dataclasses import asdict, dataclass
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass, field
 from pprint import pformat
 
 from lerobot.cameras import CameraConfig  # noqa: F401
@@ -196,8 +200,13 @@ class RecordConfig:
     play_sounds: bool = True
     # Resume recording on an existing dataset.
     resume: bool = False
+    # Ordered subtasks of each episode, e.g. '["Insert the peg.", "Insert the gear."]'. They label the frames
+    # in place of `dataset.single_task`: an episode starts on the first one, and the `s` key moves to the next.
+    subtasks: list[str] = field(default_factory=list)
 
     def __post_init__(self):
+        if self.subtasks and self.dataset.single_task:
+            raise ValueError("Use either --subtasks or --dataset.single_task: a frame has one task label.")
         if self.teleop is None:
             raise ValueError(
                 "A teleoperator is required for recording. "
@@ -254,6 +263,8 @@ def record_loop(
     display_mode: str = "rerun",
     display_compressed_images: bool = False,
     timer: CycleTimer | None = None,
+    subtasks: Sequence[str] = (),
+    play_sounds: bool = False,
 ) -> None:
     """Drive the robot from the teleoperator at *fps*, optionally recording each frame.
 
@@ -263,6 +274,9 @@ def record_loop(
     statistics span the whole session and are reported per episode.  Without it each
     call gets a private timer: identical pacing and identical slow-loop warnings, just
     no end-of-run summary, since a single phase has no run to summarise.
+
+    *subtasks* replaces *single_task* as the label of the recorded frames: the loop starts on
+    the first one and each ``next_subtask`` event moves to the following one, up to the last.
     """
     if dataset is not None and dataset.fps != fps:
         raise ValueError(f"The dataset fps should be equal to requested fps ({dataset.fps} != {fps}).")
@@ -271,6 +285,9 @@ def record_loop(
 
     if timer is None:
         timer = CycleTimer(fps, records_data=dataset is not None)
+
+    subtask_index = 0
+    events["next_subtask"] = False  # Drop a press left over from the previous phase.
 
     no_action_count = 0
     timestamp = 0.0
@@ -283,6 +300,13 @@ def record_loop(
             break
 
         timer.tick()
+
+        # Before the observation, so the frame of this tick already carries the new label.
+        if events["next_subtask"]:
+            events["next_subtask"] = False
+            if subtask_index + 1 < len(subtasks):
+                subtask_index += 1
+                log_say(subtasks[subtask_index], play_sounds)
 
         with timer.section("observe"):
             # Get robot observation
@@ -339,7 +363,8 @@ def record_loop(
         if dataset is not None:
             with timer.section("record"):
                 action_frame = build_dataset_frame(dataset.features, action_values, prefix=ACTION)
-                frame = {**observation_frame, **action_frame, "task": single_task}
+                task = subtasks[subtask_index] if subtasks else single_task
+                frame = {**observation_frame, **action_frame, "task": task}
                 dataset.add_frame(frame)
 
         if display_data:
@@ -358,6 +383,9 @@ def record_loop(
         timer.wait()
 
         timestamp = time.perf_counter() - start_episode_t
+
+    if subtask_index + 1 < len(subtasks) and not events.get("rerecord_episode"):
+        log_say(f"Episode ended on subtask {subtask_index + 1} of {len(subtasks)}", play_sounds)
 
 
 @parser.wrap()
@@ -507,6 +535,8 @@ def record(
                     display_mode=cfg.display_mode,
                     display_compressed_images=display_compressed_images,
                     timer=timer,
+                    subtasks=cfg.subtasks,
+                    play_sounds=cfg.play_sounds,
                 )
 
                 # Execute a few seconds without recording to give time to manually reset the environment

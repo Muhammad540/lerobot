@@ -395,6 +395,8 @@ Set the flow of data recording using command-line arguments:
 - `--dataset.num_episodes=50`
   Total number of episodes to record (default: **50**).
 
+- `--subtasks='["Insert the peg.", "Insert the gear."]'`
+  Ordered subtasks of a long episode, instead of `--dataset.single_task`. Each frame is labelled with the current subtask: an episode starts on the first one, and `s` moves to the next.
 - `--robot.use_velocity_and_current=true` (SO-100 and SO-101)
   Also record the joint velocities, motor currents and signed motor loads, in `observation.velocity`, `observation.current` and `observation.load`. They are read in the same motor packet as the positions and stored in raw motor units; `observation.state` keeps only the positions.
 
@@ -405,6 +407,7 @@ Control the data recording flow using keyboard shortcuts:
 - Press **Right Arrow (`→`)** or **`n`**: Early stop the current episode or reset time and move to the next.
 - Press **Left Arrow (`←`)** or **`r`**: Cancel the current episode and re-record it.
 - Press **Escape (`ESC`)** or **`q`**: Immediately stop the session, encode videos, and upload the dataset.
+- Press **`s`**: Move to the next subtask, when recording with `--subtasks`.
 
 <Tip>
 

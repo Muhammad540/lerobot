@@ -438,3 +438,38 @@ def test_record_loop_can_record_clamped_robot_actions(record_sent_action: bool, 
     )
     dataset.add_frame.assert_called_once()
     assert dataset.add_frame.call_args.args[0]["action"].tolist() == [expected]
+
+
+def test_record_loop_labels_frames_with_the_current_subtask() -> None:
+    events = {"exit_early": False, "next_subtask": True}  # A press left over from the reset phase.
+    robot = Mock(spec=Robot, record_sent_action=False)
+    robot.name = "mock_robot"
+    robot.get_observation.return_value = {}
+    robot.send_action.side_effect = lambda action: action
+    teleop = Mock(spec=Teleoperator)
+    teleop.get_action.return_value = {"a.pos": 0.0}
+    dataset = Mock(fps=200, features={"action": {"dtype": "float32", "shape": (1,), "names": ["a.pos"]}})
+    labels: list[str] = []
+
+    def add_frame(frame: dict) -> None:
+        labels.append(frame["task"])
+        events["next_subtask"] = len(labels) in (2, 4)  # The second press is past the last subtask.
+        events["exit_early"] = len(labels) == 5
+
+    dataset.add_frame.side_effect = add_frame
+    teleop_processor, action_processor, observation_processor = make_default_processors()
+    for _ in range(2):  # Every episode starts again on the first subtask.
+        labels.clear()
+        record_loop(
+            robot=robot,
+            events=events,
+            fps=200,
+            teleop=teleop,
+            dataset=dataset,
+            teleop_action_processor=teleop_processor,
+            robot_action_processor=action_processor,
+            robot_observation_processor=observation_processor,
+            control_time_s=1.0,
+            subtasks=["peg", "gear"],
+        )
+        assert labels == ["peg", "peg", "gear", "gear", "gear"]

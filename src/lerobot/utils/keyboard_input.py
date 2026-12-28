@@ -158,7 +158,8 @@ def apply_recording_control(control: str, events: dict) -> None:
 
     Centralizes the mapping so the ``pynput`` and terminal backends behave
     identically. ``control`` is one of ``"right"`` (end the loop early), ``"left"``
-    (re-record the last episode), or ``"esc"`` (stop recording).
+    (re-record the last episode), ``"esc"`` (stop recording), or ``"s"`` (label the next
+    frames with the next subtask, which only ``lerobot-record --subtasks`` acts on).
     """
     if control == "right":
         print("Right arrow key pressed. Exiting loop...")
@@ -171,6 +172,8 @@ def apply_recording_control(control: str, events: dict) -> None:
         print("Escape key pressed. Stopping data recording...")
         events["stop_recording"] = True
         events["exit_early"] = True
+    elif control == "s":
+        events["next_subtask"] = True
 
 
 # Terminal arrow keys arrive as a 3-byte escape sequence whose *final* byte identifies
@@ -413,18 +416,19 @@ def init_keyboard_listener(*, reserved_keys: Collection[str] = ()):
     Both backends accept the same controls: Right/Left/Esc, plus the single-byte letter
     equivalents ``n`` (next), ``r`` (re-record) and ``q`` (quit). The letters are the most
     reliable choice over high-latency SSH/VNC links, where arrow-key escape sequences can
-    be split, delayed, or intercepted by the terminal. Keys reserved by the
-    teleoperator are ignored by this listener.
+    be split, delayed, or intercepted by the terminal. ``s`` moves on to the next
+    subtask. Keys reserved by the teleoperator are ignored by this listener.
 
     Returns:
         A tuple ``(listener, events)`` where ``listener`` exposes ``.stop()`` or is
         ``None``, and ``events`` is the dict of flags (``exit_early``,
-        ``rerecord_episode``, ``stop_recording``) set by key presses.
+        ``rerecord_episode``, ``stop_recording``, ``next_subtask``) set by key presses.
     """
     events = {
         "exit_early": False,
         "rerecord_episode": False,
         "stop_recording": False,
+        "next_subtask": False,
     }
     reserved = {key.lower() for key in reserved_keys}
 
@@ -441,6 +445,8 @@ def init_keyboard_listener(*, reserved_keys: Collection[str] = ()):
             apply_recording_control("left", events)
         elif key in ("esc", "q"):
             apply_recording_control("esc", events)
+        elif key == "s":
+            apply_recording_control("s", events)
         # other keys (incl. up/down) are intentionally ignored
 
     controls = [
@@ -450,6 +456,7 @@ def init_keyboard_listener(*, reserved_keys: Collection[str] = ()):
         ("n", "next"),
         ("r", "re-record"),
         ("q", "quit"),
+        ("s", "next subtask"),
     ]
     controls_help = ", ".join(f"{key}={action}" for key, action in controls if key not in reserved)
     listener = create_key_listener(on_key, controls_help=controls_help)

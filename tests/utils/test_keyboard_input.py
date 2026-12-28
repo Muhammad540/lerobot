@@ -190,7 +190,12 @@ def test_init_returns_none_without_tty(monkeypatch):
 
 @pytest.mark.parametrize(
     ("key", "flag"),
-    [("right", "exit_early"), ("r", "rerecord_episode"), ("q", "stop_recording")],
+    [
+        ("right", "exit_early"),
+        ("r", "rerecord_episode"),
+        ("q", "stop_recording"),
+        ("s", "next_subtask"),
+    ],
 )
 def test_init_terminal_key_routing(monkeypatch, key, flag):
     """Arrows and their letter equivalents drive the same events (terminal backend)."""
