@@ -364,3 +364,41 @@ def test_scs_has_no_homing_offset():
     assert all(register != "homing_offset" for _, register, _ in bus._bus.writes)
     assert all(register != "homing_offset" for _, register in bus._bus.reads)
     assert all(register != "homing_offset" for _, register in bus._bus.sync_reads)
+
+
+def test_sync_read_snapshot_decodes_every_register_from_one_answer(dummy_motors):
+    """Registers that are not adjacent still come from one read, here a real sts3215 answer and
+    the same one with the sign bits of the velocity and of the load set."""
+    bus = make_bus({name: dummy_motors[name] for name in ("dummy_1", "dummy_2")})
+    answer = bytes.fromhex("39080000 00007d22 00000039 080000".replace(" ", ""))
+    moving = bytes.fromhex("39080a80 05047d22 00000139 081e00".replace(" ", ""))
+    bus._bus.memory = {1: bytes(56) + answer, 2: bytes(56) + moving}
+
+    values = bus.sync_read_snapshot(
+        ["Present_Position", "Present_Velocity", "Present_Load", "Present_Current"],
+        normalize=False,
+        num_retry=2,
+    )
+
+    assert values == {
+        "Present_Position": {"dummy_1": 2105, "dummy_2": 2105},
+        "Present_Velocity": {"dummy_1": 0, "dummy_2": -10},
+        "Present_Load": {"dummy_1": 0, "dummy_2": -5},
+        "Present_Current": {"dummy_1": 0, "dummy_2": 30},
+    }
+    assert bus._bus.retries == [2]
+
+    bus._bus.absent = {2}
+    with pytest.raises(ConnectionError):
+        bus.sync_read_snapshot(["Present_Position", "Present_Current"], normalize=False)
+
+
+def test_sync_read_snapshot_refuses_motors_with_different_layouts():
+    bus = make_bus(
+        {
+            "sts": Motor(1, "sts3215", MotorNormMode.RANGE_M100_100),
+            "scs": Motor(2, "scs0009", MotorNormMode.RANGE_M100_100),
+        }
+    )
+    with pytest.raises(ValueError, match="laid out differently"):
+        bus.sync_read_snapshot(["Present_Position", "Present_Current"])

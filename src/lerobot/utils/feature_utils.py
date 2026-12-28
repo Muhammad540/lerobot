@@ -54,7 +54,9 @@ def hw_to_dataset_features(
     or camera image shapes) and formats it into the standard LeRobot feature
     specification. Single-channel cameras (shape ``(H, W, 1)``) are flagged as depth
     maps via ``info["is_depth_map"] = True``; three-channel cameras ``(H, W, 3)`` are
-    treated as RGB.
+    treated as RGB. Observed joints go to ``observation.state``, except ``<name>.velocity``,
+    ``<name>.current`` and ``<name>.load``, which get the columns ``observation.velocity``, ``observation.current``
+    and ``observation.load``.
 
     Args:
         hw_features (Mapping): Mapping from feature names to their type (``float`` for joints),
@@ -82,12 +84,15 @@ def hw_to_dataset_features(
             "names": list(joint_fts),
         }
 
-    if joint_fts and prefix == OBS_STR:
-        features[f"{prefix}.state"] = {
-            "dtype": "float32",
-            "shape": (len(joint_fts),),
-            "names": list(joint_fts),
-        }
+    if prefix == OBS_STR:
+        columns: dict[str, list[str]] = {}
+        for key in joint_fts:
+            signal = key.rpartition(".")[2]
+            columns.setdefault(signal if signal in ("velocity", "current", "load") else "state", []).append(
+                key
+            )
+        for column, names in columns.items():
+            features[f"{prefix}.{column}"] = {"dtype": "float32", "shape": (len(names),), "names": names}
 
     for key, shape in cam_fts.items():
         dtype = "video" if use_video else "image"

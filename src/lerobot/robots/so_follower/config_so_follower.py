@@ -52,6 +52,11 @@ class SOFollowerConfig:
     # failure, so the steady-state read cost is unchanged.
     num_read_retries: int = 2
 
+    # Also observe `<motor>.velocity`, `<motor>.current` and `<motor>.load`, read in the same bus packet as the
+    # positions and recorded as `observation.velocity`, `observation.current` and `observation.load`. All are in
+    # raw motor register units. The load is the signed motor drive, as the current may only be a magnitude.
+    use_velocity_and_current: bool = False
+
 
 @RobotConfig.register_subclass("so101_follower")
 @RobotConfig.register_subclass("so100_follower")

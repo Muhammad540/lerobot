@@ -55,6 +55,12 @@ _HOMING_POSITION_DIAGRAM = r"""
 """
 
 
+def _signed_current(raw: float) -> float:
+    """Apply the direction bit of a Feetech `Present_Current`, which rustypot reads as unsigned."""
+    value = int(raw)
+    return -(value & 0x7FFF) if value & 0x8000 else value
+
+
 class SOFollower(Robot):
     """
     Generic SO follower base implementing common functionality for SO-100/101/10X.
@@ -89,6 +95,16 @@ class SOFollower(Robot):
         return {f"{motor}.pos": float for motor in self.bus.motors}
 
     @property
+    def _velocity_and_current_ft(self) -> dict[str, type]:
+        if not self.config.use_velocity_and_current:
+            return {}
+        return {
+            f"{motor}.{signal}": float
+            for signal in ("velocity", "current", "load")
+            for motor in self.bus.motors
+        }
+
+    @property
     def _cameras_ft(self) -> dict[str, tuple]:
         features: dict[str, tuple] = {}
         for cam_key, cam in self.cameras.items():
@@ -101,7 +117,7 @@ class SOFollower(Robot):
 
     @cached_property
     def observation_features(self) -> dict[str, type | tuple]:
-        return {**self._motors_ft, **self._cameras_ft}
+        return {**self._motors_ft, **self._velocity_and_current_ft, **self._cameras_ft}
 
     @cached_property
     def action_features(self) -> dict[str, type]:
@@ -165,10 +181,27 @@ class SOFollower(Robot):
 
     @check_if_not_connected
     def get_observation(self) -> RobotObservation:
-        # Read arm position
+        # Read the arm state
         start = time.perf_counter()
-        obs_dict = self.bus.sync_read("Present_Position", num_retry=self.config.num_read_retries)
-        obs_dict = {f"{motor}.pos": val for motor, val in obs_dict.items()}
+        obs_dict: RobotObservation
+        if self.config.use_velocity_and_current:
+            # One packet per motor, so its position, velocity, current and load belong to the same instant.
+            state = self.bus.sync_read_snapshot(
+                ["Present_Position", "Present_Velocity", "Present_Current", "Present_Load"],
+                num_retry=self.config.num_read_retries,
+            )
+            obs_dict = {
+                **{f"{motor}.pos": val for motor, val in state["Present_Position"].items()},
+                **{f"{motor}.velocity": val for motor, val in state["Present_Velocity"].items()},
+                **{
+                    f"{motor}.current": _signed_current(val)
+                    for motor, val in state["Present_Current"].items()
+                },
+                **{f"{motor}.load": val for motor, val in state["Present_Load"].items()},
+            }
+        else:
+            positions = self.bus.sync_read("Present_Position", num_retry=self.config.num_read_retries)
+            obs_dict = {f"{motor}.pos": val for motor, val in positions.items()}
         dt_ms = (time.perf_counter() - start) * 1e3
         logger.debug(f"{self} read state: {dt_ms:.1f}ms")
 

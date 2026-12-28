@@ -132,6 +132,7 @@ class MockBus:
         self.closed = False
 
         self.registers: dict[tuple[int, str], int] = {}
+        self.memory: dict[int, bytes] = {}  # id -> its control table as raw bytes, for raw reads
         self.status: dict[int, int] = {}  # id -> status error byte
         self.absent: set[int] = set()  # ids that never answer
         self.retries: list[int] = []  # the retries each access was given
@@ -189,6 +190,12 @@ class MockBus:
         self._answer(motor_ids, retries)
         self.sync_reads.append((list(motor_ids), register))
         return [(self.stored(motor_id, register), self.status.get(motor_id, 0)) for motor_id in motor_ids]
+
+    def sync_read_raw_with_error(
+        self, motor_ids: list[int], addr: int, length: int, retries: int = 0
+    ) -> list[tuple[bytes, int]]:
+        self._answer(motor_ids, retries)
+        return [(self.memory[id_][addr : addr + length], self.status.get(id_, 0)) for id_ in motor_ids]
 
     def sync_write_register(
         self, motor_ids: list[int], register: str, values: list[int], retries: int = 0

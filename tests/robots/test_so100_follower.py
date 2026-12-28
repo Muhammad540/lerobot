@@ -23,6 +23,8 @@ from lerobot.robots.so_follower import (
     SO100Follower,
     SO100FollowerConfig,
 )
+from lerobot.utils.constants import OBS_STR
+from lerobot.utils.feature_utils import build_dataset_frame, hw_to_dataset_features
 
 
 def _make_bus_mock() -> MagicMock:
@@ -162,3 +164,30 @@ def test_configure_writes_position_pid_coefficients():
     bus_mock.write.assert_any_call("P_Coefficient", "shoulder_pan", 32)
     bus_mock.write.assert_any_call("I_Coefficient", "shoulder_pan", 1)
     bus_mock.write.assert_any_call("D_Coefficient", "shoulder_pan", 16)
+
+
+def test_velocity_current_and_load_share_the_position_packet_and_get_their_own_columns(follower):
+    follower.config.use_velocity_and_current = True
+    motors = list(follower.bus.motors)
+    follower.bus.sync_read_snapshot.return_value = {
+        "Present_Position": dict.fromkeys(motors, 10.0),
+        "Present_Velocity": dict.fromkeys(motors, -20),
+        "Present_Current": dict.fromkeys(motors, 0x8000 | 30),  # Direction bit set.
+        "Present_Load": dict.fromkeys(motors, -40),
+    }
+    follower.connect()
+    obs = follower.get_observation()
+
+    follower.bus.sync_read.assert_not_called()
+    follower.bus.sync_read_snapshot.assert_called_once()
+    assert set(obs) == set(follower.observation_features)
+    assert set(follower.action_features) == {f"{motor}.pos" for motor in motors}
+
+    features = hw_to_dataset_features(follower.observation_features, OBS_STR)
+    frame = build_dataset_frame(features, obs, OBS_STR)
+    assert {key: value.tolist() for key, value in frame.items()} == {
+        "observation.state": [10.0] * 6,
+        "observation.velocity": [-20.0] * 6,
+        "observation.current": [-30.0] * 6,
+        "observation.load": [-40.0] * 6,
+    }

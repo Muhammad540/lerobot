@@ -395,6 +395,9 @@ Set the flow of data recording using command-line arguments:
 - `--dataset.num_episodes=50`
   Total number of episodes to record (default: **50**).
 
+- `--robot.use_velocity_and_current=true` (SO-100 and SO-101)
+  Also record the joint velocities, motor currents and signed motor loads, in `observation.velocity`, `observation.current` and `observation.load`. They are read in the same motor packet as the positions and stored in raw motor units; `observation.state` keeps only the positions.
+
 ##### 4. Keyboard Controls During Recording
 
 Control the data recording flow using keyboard shortcuts:

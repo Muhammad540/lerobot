@@ -63,6 +63,7 @@ class BiSOFollower(BimanualMixin, Robot):
             position_d_coefficient=config.left_arm_config.position_d_coefficient,
             use_degrees=config.left_arm_config.use_degrees,
             num_read_retries=config.left_arm_config.num_read_retries,
+            use_velocity_and_current=config.left_arm_config.use_velocity_and_current,
             cameras=left_arm_cameras,
         )
 
@@ -77,6 +78,7 @@ class BiSOFollower(BimanualMixin, Robot):
             position_d_coefficient=config.right_arm_config.position_d_coefficient,
             use_degrees=config.right_arm_config.use_degrees,
             num_read_retries=config.right_arm_config.num_read_retries,
+            use_velocity_and_current=config.right_arm_config.use_velocity_and_current,
             cameras=config.right_arm_config.cameras,
         )
 
@@ -110,7 +112,12 @@ class BiSOFollower(BimanualMixin, Robot):
 
     @cached_property
     def observation_features(self) -> dict[str, type | tuple]:
-        return {**self._motors_ft, **self._cameras_ft}
+        return {
+            **self._motors_ft,
+            **{f"left_{k}": v for k, v in self.left_arm._velocity_and_current_ft.items()},
+            **{f"right_{k}": v for k, v in self.right_arm._velocity_and_current_ft.items()},
+            **self._cameras_ft,
+        }
 
     @cached_property
     def action_features(self) -> dict[str, type]:

@@ -47,6 +47,16 @@ type Value = int | float
 logger = logging.getLogger(__name__)
 
 
+def _decode_register(register: rustypot.RegisterInfo, raw: bytes, word_order: str) -> int:
+    """Decode the bytes of a register, which rustypot leaves to the caller of a raw read."""
+    value = int.from_bytes(
+        raw, "big" if word_order == "big" else "little", signed=register.encoding == "twos_complement"
+    )
+    if register.sign_bit is not None and value >> register.sign_bit & 1:
+        return -(value & ((1 << register.sign_bit) - 1))
+    return value
+
+
 class MotorsBusBase(abc.ABC):
     """
     Base class for all motor bus implementations.
@@ -1249,6 +1259,80 @@ class SerialMotorsBus(MotorsBusBase):
             return {self._id_to_name(id_): value for id_, value in self._normalize(ids_values).items()}
 
         return {self._id_to_name(id_): value for id_, value in ids_values.items()}
+
+    @check_if_not_connected
+    def sync_read_snapshot(
+        self,
+        data_names: Sequence[str],
+        motors: NameOrID | Sequence[NameOrID] | None = None,
+        *,
+        normalize: bool = True,
+        num_retry: int = 0,
+    ) -> dict[str, dict[str, Value]]:
+        """Read several registers of each motor from a single answer.
+
+        One Sync Read covers the whole address range from the first to the last register, so the
+        values of a motor come from the same status packet, where one [`~SerialMotorsBus.sync_read`]
+        per register would sample them a bus round trip apart. The motors still answer one after
+        the other.
+
+        Args:
+            data_names (`Sequence[str]`):
+                Register names, e.g. `["Present_Position", "Present_Velocity"]`. They must be laid
+                out identically on every motor read.
+            motors (`str | int | Sequence[str | int]`, *optional*):
+                Motors to read, by name or id. `None` reads every motor.
+            normalize (`bool`, *optional*, defaults to `True`):
+                Whether to scale positions to the range their calibration and norm mode define.
+            num_retry (`int`, *optional*, defaults to `0`):
+                Additional attempts after a communication failure. A retry reads every register again.
+
+        Returns:
+            `dict[str, dict[str, int | float]]`: For each register name, the value of each motor, by name.
+
+        Raises:
+            ValueError: If a motor lacks a register, or the motors lay it out differently.
+            ConnectionError: If a motor does not answer.
+            RuntimeError: If a motor refuses the read.
+        """
+        ids = [self._get_motor_id(motor) for motor in self._get_motors_list(motors)]
+
+        registers = {}
+        for data_name in data_names:
+            layouts = {self._definitions[id_].register(data_name.lower()) for id_ in ids}
+            register = layouts.pop()
+            if layouts or register is None:
+                raise ValueError(f"'{data_name}' is missing or laid out differently on motor IDs {ids}.")
+            registers[data_name] = register
+        start = min(register.addr for register in registers.values())
+        length = max(register.addr + register.size for register in registers.values()) - start
+
+        try:
+            read = self._connected_bus.sync_read_raw_with_error(ids, start, length, retries=num_retry)
+        except _TRANSPORT_ERRORS as e:
+            raise ConnectionError(
+                f"Failed to sync read {list(data_names)} from motor IDs {ids} after {num_retry + 1} tries. {e}"
+            ) from e
+        if errors := [
+            f"motor ID {id_} refused it with error status 0x{status:02x}"
+            for id_, (_, status) in zip(ids, read, strict=True)
+            if self._definitions[id_].refuses(status)
+        ]:
+            raise RuntimeError(f"Failed to sync read {list(data_names)}: {', '.join(errors)}.")
+
+        values: dict[str, dict[str, Value]] = {}
+        for data_name, register in registers.items():
+            offset = register.addr - start
+            ids_values = {
+                id_: _decode_register(
+                    register, bytes(raw[offset : offset + register.size]), self._definitions[id_].word_order
+                )
+                for id_, (raw, _) in zip(ids, read, strict=True)
+            }
+            normalized = normalize and data_name.lower() in self.normalized_data
+            decoded: Mapping[int, Value] = self._normalize(ids_values) if normalized else ids_values
+            values[data_name] = {self._id_to_name(id_): value for id_, value in decoded.items()}
+        return values
 
     @check_if_not_connected
     def sync_write(
