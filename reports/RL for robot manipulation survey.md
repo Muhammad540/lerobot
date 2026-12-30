@@ -1,6 +1,6 @@
 # HIL-SERL Is One RL Route Among Many
 
-No. HIL-SERL is one recipe inside one of about six families of reinforcement learning (RL) for robot manipulation, and this survey links about 300 other papers. HIL-SERL trains a small actor and critic from almost nothing on the real robot, with a person correcting it. The other families start from different places: a frozen pretrained policy that RL only nudges, a pretrained policy whose own weights RL updates, a fixed log of old data, a learned world model, or a simulator. Since late 2025 the clearest trend is away from training from zero and towards **small RL modules on top of a frozen pretrained policy**, which is also the family that fits LaWAM best. No published RL on LaWAM was found, but nothing in its architecture rules it out, and the LeRobot version already accepts the noise input that one of these methods needs. On an SO-101 the strongest published numbers are **73/80 real trials** for simulator training with direct transfer ([Squint](https://arxiv.org/abs/2602.21203)) and **41.3% to 85.3%** on cube pick-and-place for RL around a frozen policy ([SRS](https://arxiv.org/abs/2612.28005)). An 8 GB GPU can hold small-actor RL, but not RL that updates LaWAM itself. Almost every comparison with HIL-SERL was run by the authors of the competing method, so this report does not rank methods across papers.
+No. HIL-SERL is one recipe inside one of about six families of reinforcement learning (RL) for robot manipulation, and this survey links about 300 other papers. HIL-SERL trains a small actor and critic from almost nothing on the real robot, with a person correcting it. The other families start from different places: a frozen pretrained policy that RL only nudges, a pretrained policy whose own weights RL updates, a fixed log of old data, a learned world model, or a simulator. Since late 2025 the clearest trend is away from training from zero and towards **small RL modules on top of a frozen pretrained policy**, which is also the family that fits LaWAM best. No published RL on LaWAM was found, but nothing in its architecture rules it out, and the LeRobot version already accepts the noise input that one of these methods needs. On an SO-101 the strongest published numbers are **73/80 real trials** for simulator training with direct transfer ([Squhttp://100.80.240.14:8802/int](https://arxiv.org/abs/2602.21203)) and **41.3% to 85.3%** on cube pick-and-place for RL around a frozen policy ([SRS](https://arxiv.org/abs/2612.28005)). An 8 GB GPU can hold small-actor RL, but not RL that updates LaWAM itself. Almost every comparison with HIL-SERL was run by the authors of the competing method, so this report does not rank methods across papers.
 
 ## Six families differ in where learning starts
 
@@ -286,21 +286,21 @@ PPO and GRPO (a PPO relative that compares rollouts in a group, with no critic) 
 
 Real-robot work avoids on-policy PPO and reuses data. The best-known recipe is RECAP from Physical Intelligence. A value model labels each action as better or worse than expected, the VLA learns that label as an extra input, and at run time you ask for "better". It needs no policy gradient, so it moves easily between architectures.
 
-| Paper | Year | Core idea | Key real-robot result |
-|---|---|---|---|
-| [iRe-VLA](https://arxiv.org/abs/2501.16664) | 2025 | Alternate RL on a small head with supervised learning | New objects 35% → 80% |
-| [CO-RFT](https://arxiv.org/abs/2508.02219) | 2025 | Chunked offline RL from 30-60 demos | +57% success over supervised |
-| [RL-100](https://arxiv.org/abs/2510.14830) | 2025 | Imitation, then offline RL, then short PPO-style online RL | Latest version 1000/1000 over 8 tasks; first version 900/900 over 7 |
-| [RECAP / π\*0.6](https://arxiv.org/abs/2511.14759) | 2025 | Condition the VLA on "better than expected" | Over 90% on all tasks except diverse laundry |
-| [GR-RL](https://arxiv.org/abs/2512.01801) | 2025 | Filter data by value, then steer noise online | Shoe lacing 45.7% → 83.3% |
-| [LWD](https://arxiv.org/abs/2605.00416) | 2026 | Fleet Q-learning on 16 robots | Score 0.76 → 0.95; RECAP 0.85 |
-| [EXPO-FT](https://arxiv.org/abs/2605.25477) | 2026 | VLA learns by imitation; a small edit policy takes the RL signal | 30/30 per task in 19.1 min average; two H200 |
-| [Real-time EXPO-FT](https://arxiv.org/abs/2609.18207)† | 2026 | The same for moving tasks | 42% → 97% |
-| [ROVE](https://arxiv.org/abs/2606.17011)† | 2026 | Value-weighted corrections for humanoids | Not extracted |
-| [FORCE](https://arxiv.org/abs/2606.26006)† | 2026 | Calibrate the critic, then filter its own data | +79 points, no takeovers |
-| [Evo-RL](https://arxiv.org/abs/2610.13345)† | 2026 | Reuse only high-advantage experience | 30.46% better than RECAP |
-| [CEL](https://arxiv.org/abs/2610.25736) | 2026 | Retrieve better fleet behaviour after failures; no critic | 81.0% → 97.3% |
-| [REPEAT](https://arxiv.org/abs/2612.30665)† | 2026 | Self-resetting rigs for online RL of π0.5 | 700 autonomous rollouts |
+| Paper                                                  | Year | Core idea                                                        | Key real-robot result                                               |
+| ------------------------------------------------------ | ---- | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
+| [iRe-VLA](https://arxiv.org/abs/2501.16664)            | 2025 | Alternate RL on a small head with supervised learning            | New objects 35% → 80%                                               |
+| [CO-RFT](https://arxiv.org/abs/2508.02219)             | 2025 | Chunked offline RL from 30-60 demos                              | +57% success over supervised                                        |
+| [RL-100](https://arxiv.org/abs/2510.14830)             | 2025 | Imitation, then offline RL, then short PPO-style online RL       | Latest version 1000/1000 over 8 tasks; first version 900/900 over 7 |
+| [RECAP / π0.6](https://arxiv.org/abs/2511.14759)       | 2025 | Condition the VLA on "better than expected"                      | Over 90% on all tasks except diverse laundry                        |
+| [GR-RL](https://arxiv.org/abs/2512.01801)              | 2025 | Filter data by value, then steer noise online                    | Shoe lacing 45.7% → 83.3%                                           |
+| [LWD](https://arxiv.org/abs/2605.00416)                | 2026 | Fleet Q-learning on 16 robots                                    | Score 0.76 → 0.95; RECAP 0.85                                       |
+| [EXPO-FT](https://arxiv.org/abs/2605.25477)            | 2026 | VLA learns by imitation; a small edit policy takes the RL signal | 30/30 per task in 19.1 min average; two H200                        |
+| [Real-time EXPO-FT](https://arxiv.org/abs/2609.18207)† | 2026 | The same for moving tasks                                        | 42% → 97%                                                           |
+| [ROVE](https://arxiv.org/abs/2606.17011)†              | 2026 | Value-weighted corrections for humanoids                         | Not extracted                                                       |
+| [FORCE](https://arxiv.org/abs/2606.26006)†             | 2026 | Calibrate the critic, then filter its own data                   | +79 points, no takeovers                                            |
+| [Evo-RL](https://arxiv.org/abs/2610.13345)†            | 2026 | Reuse only high-advantage experience                             | 30.46% better than RECAP                                            |
+| [CEL](https://arxiv.org/abs/2610.25736)                | 2026 | Retrieve better fleet behaviour after failures; no critic        | 81.0% → 97.3%                                                       |
+| [REPEAT](https://arxiv.org/abs/2612.30665)†            | 2026 | Self-resetting rigs for online RL of π0.5                        | 700 autonomous rollouts                                             |
 
 A living list names further methods that were not read: ReinboT, NORA-1.5, ARM, ReSA, RFTF, RLRC, RobustVLA, ALOE, SA-VLA, POCO, STARE-VLA, IG-RFT, LaST-R1 and others ([Awesome-RL-VLA](https://github.com/Denghaoyuan123/Awesome-RL-VLA))‡.
 
@@ -409,34 +409,34 @@ With clean human demonstrations of one task, plain cloning is as good or better.
 
 A world model predicts what happens after an action. The older kind is small and learned on the robot. The newer kind is a large video model used as a virtual robot for a VLA.
 
-| Paper | Year | Core idea | Where | Key result |
-|---|---|---|---|---|
-| [TD-MPC](https://arxiv.org/abs/2203.04955)†, [TD-MPC2](https://arxiv.org/abs/2310.16828)† | 2022, 2023 | Plan a few steps in a learned model | Sim | 104 tasks with one setting (TD-MPC2) |
-| [DayDreamer](https://arxiv.org/abs/2206.14176) | 2022 | Dreamer directly on robots, no demos | Real | Near-human picking speed in 8-10 h |
-| [DreamerV3](https://arxiv.org/abs/2301.04104)† | 2023 | One configuration for many tasks | Sim | Over 150 tasks |
-| [MoDem-V2](https://arxiv.org/abs/2309.14236) | 2023 | Model plus 10 demos and safety limits | Real | Beats its cloned policy in about 2 h or less |
-| [FOWM](https://arxiv.org/abs/2310.16029) | 2023 | Pretrain on logs, then 20 trials | Real | Reach 89%, pick 50%, kitchen 78% |
-| [DiWA](https://arxiv.org/abs/2508.03645) | 2025 | PPO on a diffusion policy in imagination | Both | One simulated task 59.1% → 92.0% |
-| [World4RL](https://arxiv.org/abs/2509.19080) | 2025 | Diffusion world model plus PPO | Real | 93.3% vs 68.3% for cloning |
-| [World-Env](https://arxiv.org/abs/2509.24948) | 2025 | Video simulator with an AI judge | Sim | LIBERO 74.85% → 79.6% |
-| [VLA-RFT](https://arxiv.org/abs/2510.00406) | 2025 | GRPO for a flow VLA | Sim | LIBERO 86.6% → 91.1% |
-| [WMPO](https://arxiv.org/abs/2511.09515) | 2025 | GRPO in a pixel model | Both | Real insertion 53% → 70%; 32 H100 |
-| [ProphRL](https://arxiv.org/abs/2511.20633)‡ | 2025 | GRPO for flow VLAs in a video model | Real | π0.5 52.1% → 82.1% |
-| [World-Gymnast](https://arxiv.org/abs/2602.02454) | 2026 | Pretrained model, GPT-4o judge | Real | Beats simulator RL on 3 of 4 tasks |
-| [World-VLA-Loop](https://arxiv.org/abs/2602.06508) | 2026 | Improve model and policy in turns | Real | 13.3% → 50.0% and 26.7% → 53.3% |
-| [RISE](https://arxiv.org/abs/2602.11075) | 2026 | RECAP-style labels on imagined rollouts | Real | 85/85/95% vs 50/40/60% for RECAP |
-| [VLAW](https://arxiv.org/abs/2602.12063) | 2026 | Clone successful imagined rollouts | Real | 46.0% → 86.8% |
-| [GigaBrain-0.5M\*](https://arxiv.org/abs/2602.12099) | 2026 | Condition the VLA on predicted future and value | Real | About 30 points over RECAP |
-| [WoVR](https://arxiv.org/abs/2602.13977) | 2026 | GRPO in a video model | Both | LIBERO 88.1% → 95.9% |
-| [VLA-MBPO](https://arxiv.org/abs/2603.20607) | 2026 | Short imagined branches | Both | LIBERO 76.8 → 85.9 |
-| [RAW-Dream](https://arxiv.org/abs/2605.12334) | 2026 | Task-agnostic world model | Not extracted | Not extracted |
-| [WorldSample](https://arxiv.org/abs/2607.02431) | 2026 | Adds imagined steps to a **HIL-SERL** learner | Real | HIL-SERL 56% → 82% over five tasks |
-| [QWM](https://arxiv.org/abs/2608.17163) | 2026 | Use the model only to search at test time | Sim | Robomimic, LIBERO |
-| [WISE](https://arxiv.org/abs/2609.03681)†, [HaWMPO](https://arxiv.org/abs/2609.09941), [U-GROW](https://arxiv.org/abs/2609.22879)† | 2026 | Imagine only where it matters; distrust hallucinations | HaWMPO real | HaWMPO 67.5% → 80.0% |
-| [DRILL](https://arxiv.org/abs/2610.30814)† | 2026 | Train the model for policy gain, not pixels | Sim | +13.1 points over WMPO |
-| [WEVO](https://arxiv.org/abs/2611.25251)† | 2026 | Humanoid RL in an aligned video model | Real | 23.3% → 75.0% |
-| [ReCal-VLA](https://arxiv.org/abs/2611.41252)† | 2026 | Mix simulator and world-model rollouts | Sim | 43% fewer simulator runs |
-| [Rehearsal](https://arxiv.org/abs/2612.34257), [Omni](https://arxiv.org/abs/2612.35592)† | 2026 | Very large scale | Real | 62.3% → 87.4%; 41.6% → 70.7% on unseen tasks |
+| Paper                                                                                                                              | Year       | Core idea                                              | Where         | Key result                                   |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------ | ------------- | -------------------------------------------- |
+| [TD-MPC](https://arxiv.org/abs/2203.04955)†, [TD-MPC2](https://arxiv.org/abs/2310.16828)†                                          | 2022, 2023 | Plan a few steps in a learned model                    | Sim           | 104 tasks with one setting (TD-MPC2)         |
+| [DayDreamer](https://arxiv.org/abs/2206.14176)                                                                                     | 2022       | Dreamer directly on robots, no demos                   | Real          | Near-human picking speed in 8-10 h           |
+| [DreamerV3](https://arxiv.org/abs/2301.04104)†                                                                                     | 2023       | One configuration for many tasks                       | Sim           | Over 150 tasks                               |
+| [MoDem-V2](https://arxiv.org/abs/2309.14236)                                                                                       | 2023       | Model plus 10 demos and safety limits                  | Real          | Beats its cloned policy in about 2 h or less |
+| [FOWM](https://arxiv.org/abs/2310.16029)                                                                                           | 2023       | Pretrain on logs, then 20 trials                       | Real          | Reach 89%, pick 50%, kitchen 78%             |
+| [DiWA](https://arxiv.org/abs/2508.03645)                                                                                           | 2025       | PPO on a diffusion policy in imagination               | Both          | One simulated task 59.1% → 92.0%             |
+| [World4RL](https://arxiv.org/abs/2509.19080)                                                                                       | 2025       | Diffusion world model plus PPO                         | Real          | 93.3% vs 68.3% for cloning                   |
+| [World-Env](https://arxiv.org/abs/2509.24948)                                                                                      | 2025       | Video simulator with an AI judge                       | Sim           | LIBERO 74.85% → 79.6%                        |
+| [VLA-RFT](https://arxiv.org/abs/2510.00406)                                                                                        | 2025       | GRPO for a flow VLA                                    | Sim           | LIBERO 86.6% → 91.1%                         |
+| [WMPO](https://arxiv.org/abs/2511.09515)                                                                                           | 2025       | GRPO in a pixel model                                  | Both          | Real insertion 53% → 70%; 32 H100            |
+| [ProphRL](https://arxiv.org/abs/2511.20633)‡                                                                                       | 2025       | GRPO for flow VLAs in a video model                    | Real          | π0.5 52.1% → 82.1%                           |
+| [World-Gymnast](https://arxiv.org/abs/2602.02454)                                                                                  | 2026       | Pretrained model, GPT-4o judge                         | Real          | Beats simulator RL on 3 of 4 tasks           |
+| [World-VLA-Loop](https://arxiv.org/abs/2602.06508)                                                                                 | 2026       | Improve model and policy in turns                      | Real          | 13.3% → 50.0% and 26.7% → 53.3%              |
+| [RISE](https://arxiv.org/abs/2602.11075)                                                                                           | 2026       | RECAP-style labels on imagined rollouts                | Real          | 85/85/95% vs 50/40/60% for RECAP             |
+| [VLAW](https://arxiv.org/abs/2602.12063)                                                                                           | 2026       | Clone successful imagined rollouts                     | Real          | 46.0% → 86.8%                                |
+| [GigaBrain-0.5M](https://arxiv.org/abs/2602.12099)                                                                                 | 2026       | Condition the VLA on predicted future and value        | Real          | About 30 points over RECAP                   |
+| [WoVR](https://arxiv.org/abs/2602.13977)                                                                                           | 2026       | GRPO in a video model                                  | Both          | LIBERO 88.1% → 95.9%                         |
+| [VLA-MBPO](https://arxiv.org/abs/2603.20607)                                                                                       | 2026       | Short imagined branches                                | Both          | LIBERO 76.8 → 85.9                           |
+| [RAW-Dream](https://arxiv.org/abs/2605.12334)                                                                                      | 2026       | Task-agnostic world model                              | Not extracted | Not extracted                                |
+| [WorldSample](https://arxiv.org/abs/2607.02431)                                                                                    | 2026       | Adds imagined steps to a **HIL-SERL** learner          | Real          | HIL-SERL 56% → 82% over five tasks           |
+| [QWM](https://arxiv.org/abs/2608.17163)                                                                                            | 2026       | Use the model only to search at test time              | Sim           | Robomimic, LIBERO                            |
+| [WISE](https://arxiv.org/abs/2609.03681)†, [HaWMPO](https://arxiv.org/abs/2609.09941), [U-GROW](https://arxiv.org/abs/2609.22879)† | 2026       | Imagine only where it matters; distrust hallucinations | HaWMPO real   | HaWMPO 67.5% → 80.0%                         |
+| [DRILL](https://arxiv.org/abs/2610.30814)†                                                                                         | 2026       | Train the model for policy gain, not pixels            | Sim           | +13.1 points over WMPO                       |
+| [WEVO](https://arxiv.org/abs/2611.25251)†                                                                                          | 2026       | Humanoid RL in an aligned video model                  | Real          | 23.3% → 75.0%                                |
+| [ReCal-VLA](https://arxiv.org/abs/2611.41252)†                                                                                     | 2026       | Mix simulator and world-model rollouts                 | Sim           | 43% fewer simulator runs                     |
+| [Rehearsal](https://arxiv.org/abs/2612.34257), [Omni](https://arxiv.org/abs/2612.35592)†                                           | 2026       | Very large scale                                       | Real          | 62.3% → 87.4%; 41.6% → 70.7% on unseen tasks |
 
 Papers that train a VLA inside a video model report using 4 to 256 datacentre GPUs. That rules them out for a laptop. Nearly all of them also need real rollouts to keep the model honest.
 
